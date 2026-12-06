@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Latte",
+    "price": 100.0,
+    "sold_out": false,
+    "discount": 0
+  },
+  {
+    "name": "Matcha latte",
+    "price": 200.0,
+    "sold_out": true,
+    "discount": 0
+  }
+]
