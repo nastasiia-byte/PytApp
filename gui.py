@@ -87,6 +87,10 @@ def make_window():
         sg.Button("Випадкова позиція", key="-RANDOM-"),
         sg.Button("Знижка дня", key="-DISCOUNT-"),
     ]
+    # окремий віджет сервісу Printer
+    buttons_3 = [
+        sg.Button("Друк у PDF", key="-PRINT-"),
+    ]
     table = sg.Table(
         values=table_data(),
         headings=HEADINGS,
@@ -107,6 +111,7 @@ def make_window():
         buttons_1,
         [table],
         buttons_2,
+        buttons_3,
         [sg.Text("", key="-STATUS-", size=(70, 2))],
         [sg.Button("Вихід", key="-EXIT-")],
     ]
@@ -180,6 +185,20 @@ def main():
             msg = run_cmd(taskhub.cmd_discount)
             refresh(window, msg)
             sg.popup(msg, title="Акція дня")
+
+        elif event == "-PRINT-":
+            path = sg.popup_get_file(
+                "Куди зберегти PDF?",
+                title="Друк у PDF",
+                save_as=True,
+                default_extension=".pdf",
+                default_path=taskhub.DEFAULT_PDF,
+                file_types=(("PDF", "*.pdf"),),
+            )
+            if not path:
+                continue
+            msg = run_cmd(taskhub.cmd_print, output=path, only="all", qr=None)
+            set_status(window, msg, ok=msg.startswith("🖨️"))
 
     window.close()
 

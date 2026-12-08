@@ -1,5 +1,3 @@
-
-
 import argparse
 import json
 import math
@@ -9,10 +7,9 @@ import sys
 from pathlib import Path
 
 DATA_FILE = Path(__file__).with_name("tasks.json")
+DEFAULT_PDF = "menu.pdf"
 DISCOUNTS = [0, 5, 10, 15, 20, 25, 30]
 DISCOUNT_WEIGHTS = [40, 25, 15, 9, 6, 3, 2]
-
-
 
 def normalize(item):
     return {
@@ -37,7 +34,6 @@ def load_items():
 def save_items(items):
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False, indent=2)
-
 
 
 def clean_name(text):
@@ -70,7 +66,6 @@ def get_index(items, number):
     return number - 1
 
 
-
 def fmt(price):
     return f"{price:.2f}".rstrip("0").rstrip(".")
 
@@ -84,7 +79,6 @@ def price_str(item):
         return (f"{fmt(item['price'])} → {fmt(final_price(item))} грн "
                 f"(-{item['discount']}%)")
     return f"{fmt(item['price'])} грн"
-
 
 
 def cmd_add(args):
@@ -116,7 +110,7 @@ def cmd_edit(args):
     idx = get_index(items, args.number)
     items[idx]["name"] = clean_name(args.name)
     items[idx]["price"] = args.price
-    items[idx]["discount"] = 0  
+    items[idx]["discount"] = 0
     save_items(items)
     print(f"✏️ Позицію №{args.number} змінено: "
           f"{items[idx]['name']} — {fmt(args.price)} грн")
@@ -185,6 +179,33 @@ def cmd_discount(args):
     print(f"🎉 Акція дня! №{number}: {item['name']} — {price_str(item)}")
 
 
+def cmd_print(args):
+    """Зберігає меню у PDF (сервіс Printer). Працює для CLI, REPL, GUI і WEB."""
+    output = getattr(args, "output", None) or DEFAULT_PDF
+    only = getattr(args, "only", None) or "all"
+    qr = getattr(args, "qr", None)
+
+    items = load_items()
+    if not items:
+        print("😿 Меню порожнє — нічого друкувати.")
+        return
+    try:
+        from printer import Printer
+    except ImportError as e:
+        print("😾 Для друку потрібні бібліотеки: "
+              f"pip install -r requirements.txt ({e})")
+        return
+    try:
+        printer = Printer(items, only=None if only == "all" else only, qr_data=qr)
+        path = printer.save(output)
+    except ValueError as e:
+        print(f"😿 {e}")
+        return
+    except (RuntimeError, OSError) as e:
+        print(f"😾 Не вдалося створити PDF: {e}")
+        return
+    print(f"🖨️ PDF збережено: {path}")
+
 
 def build_parser():
     parser = argparse.ArgumentParser(
@@ -224,6 +245,15 @@ def build_parser():
     p = sub.add_parser("discount", help="випадкова знижка на випадкову позицію")
     p.set_defaults(func=cmd_discount)
 
+    p = sub.add_parser("print", help="зберегти меню у PDF (зі статусами та QR-кодом)")
+    p.add_argument("-o", "--output", default=DEFAULT_PDF,
+                   help=f"ім'я PDF-файлу (за замовчуванням {DEFAULT_PDF})")
+    p.add_argument("--only", choices=["all", "available", "sold_out"], default="all",
+                   help="які позиції друкувати")
+    p.add_argument("--qr", default=None,
+                   help="текст або посилання для QR-коду (за замовчуванням — меню)")
+    p.set_defaults(func=cmd_print)
+
     return parser
 
 
@@ -238,13 +268,15 @@ HELP_TEXT = """
   delete                    — видалити позицію
   random                    — випадкова позиція в наявності
   discount                  — випадкова знижка (акція дня)
+  print [-o файл.pdf]       — зберегти меню у PDF з QR-кодом
+                              (--only available|sold_out, --qr "текст")
   help                      — показати цю підказку
   exit                      — вийти
 """
 
 
 def interactive():
-    """Інтерактивний режим: запускається, якщо не передано аргументів."""
+    """Інтерактивний режим (REPL): запускається, якщо не передано аргументів."""
     parser = build_parser()
     print(HELP_TEXT)
     while True:

@@ -364,11 +364,67 @@ def page_specials():
         st.dataframe(discounted, hide_index=True)
 
 
+def page_print():
+    st.title("🖨️ Друк меню у PDF")
+
+    items = taskhub.load_items()
+    if not items:
+        st.info("😺 Меню порожнє — нічого друкувати.")
+        return
+
+    choice = st.radio(
+        "Що друкувати",
+        ["Усі", "В наявності", "Нема кавусі"],
+        horizontal=True,
+        key="print_filter",
+    )
+    only = {"Усі": None, "В наявності": "available", "Нема кавусі": "sold_out"}[choice]
+    rows = table_rows(items, only)
+    if not rows:
+        st.info("За цим фільтром нічого немає.")
+        return
+    st.dataframe(rows, hide_index=True)
+
+    file_name = st.text_input("Ім'я файлу", value=taskhub.DEFAULT_PDF)
+    qr_text = st.text_input(
+        "Текст або посилання для QR-коду (необов'язково)",
+        placeholder="Порожньо — QR міститиме саме меню",
+    )
+
+    if st.button("🖨️ Сформувати PDF"):
+        name = Path((file_name or "").strip() or taskhub.DEFAULT_PDF).name
+        if not name.lower().endswith(".pdf"):
+            name += ".pdf"
+        msg = run_cmd(
+            taskhub.cmd_print,
+            output=name,
+            only=only or "all",
+            qr=qr_text.strip() or None,
+        )
+        path = Path(name)
+        if msg.startswith("🖨️") and path.exists():
+            st.session_state["pdf_result"] = (name, path.read_bytes(), msg)
+        else:
+            st.session_state.pop("pdf_result", None)
+            st.error(msg or "😾 Не вдалося створити PDF.")
+
+    if "pdf_result" in st.session_state:
+        name, data, msg = st.session_state["pdf_result"]
+        st.success(msg)
+        st.download_button(
+            "⬇️ Завантажити PDF",
+            data=data,
+            file_name=name,
+            mime="application/pdf",
+        )
+
+
 pages = [
     st.Page(page_menu, title="Меню", icon="☕", url_path="menu", default=True),
     st.Page(page_add, title="Додати", icon="🐾", url_path="add"),
     st.Page(page_manage, title="Керування", icon="✏️", url_path="manage"),
     st.Page(page_specials, title="Акції", icon="🎲", url_path="specials"),
+    st.Page(page_print, title="Друк PDF", icon="🖨️", url_path="print"),
 ]
 show_banner()
 st.navigation(pages).run()

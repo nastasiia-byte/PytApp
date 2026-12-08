@@ -10,5 +10,11 @@
     "price": 200.0,
     "sold_out": true,
     "discount": 0
+  },
+  {
+    "name": "Amerecano",
+    "price": 80.0,
+    "sold_out": false,
+    "discount": 30
   }
 ]
