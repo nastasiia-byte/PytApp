@@ -1,4 +1,3 @@
-"""CLI на click. Запуск: python taskhub_click.py print -o menu.pdf"""
 from argparse import ArgumentTypeError, Namespace
 
 import click

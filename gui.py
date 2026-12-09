@@ -87,7 +87,7 @@ def make_window():
         sg.Button("Випадкова позиція", key="-RANDOM-"),
         sg.Button("Знижка дня", key="-DISCOUNT-"),
     ]
-    # окремий віджет сервісу Printer
+    
     buttons_3 = [
         sg.Button("Друк у PDF", key="-PRINT-"),
     ]

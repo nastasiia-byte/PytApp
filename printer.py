@@ -1,12 +1,4 @@
-"""Сервіс Printer: формує PDF-файл із меню кав'ярні.
 
-Що вміє:
-  * створювати PDF-файл (fpdf2);
-  * виводити список позицій у таблиці (pandas);
-  * показувати статус позицій (В наявності / Нема кавусі);
-  * додавати QR-код (qrcode);
-  * зберігати PDF у файл.
-"""
 import unicodedata
 from datetime import datetime
 from io import BytesIO
@@ -18,11 +10,10 @@ from fpdf import FPDF
 
 TITLE = "Меню котячої кав'ярні"
 HEADINGS = ["№", "Назва", "Ціна, грн", "Знижка", "До сплати, грн", "Статус"]
-WIDTHS = [10, 70, 25, 20, 30, 35]  # разом 190 мм (A4 мінус поля)
+WIDTHS = [10, 70, 25, 20, 30, 35]
 ROW_H = 8
-QR_MAX_CHARS = 500  # кирилиця в QR займає по 2 байти, тож текст обмежуємо
+QR_MAX_CHARS = 500 
 
-# Шрифт із кирилицею потрібен, бо стандартні шрифти fpdf її не вміють.
 FONT_DIRS = [
     Path(__file__).with_name("fonts"),
     Path("/usr/share/fonts/truetype/dejavu"),
@@ -41,7 +32,6 @@ FONT_FILES = [
 
 
 def find_font():
-    """Повертає (звичайний, жирний) шрифти або кидає RuntimeError."""
     for folder in FONT_DIRS:
         for regular, bold in FONT_FILES:
             reg_path = folder / regular
@@ -107,7 +97,6 @@ class Printer:
         self.title = title
         self.created = datetime.now()
 
-    # --- дані -----------------------------------------------------------
     def dataframe(self):
         rows = []
         for i, it in enumerate(self.items, 1):
@@ -125,7 +114,6 @@ class Printer:
             })
         return pd.DataFrame(rows, columns=HEADINGS)
 
-    # --- QR-код ---------------------------------------------------------
     def qr_payload(self, df):
         if self.qr_data:
             return self.qr_data
@@ -147,7 +135,6 @@ class Printer:
         buf.seek(0)
         return buf
 
-    # --- PDF ------------------------------------------------------------
     def _fit(self, pdf, text, width):
         text = str(text)
         limit = width - 2
@@ -212,7 +199,6 @@ class Printer:
                 self._table_header(pdf)
             self._table_row(pdf, row, zebra=n % 2 == 1)
 
-        # QR-код після таблиці
         if pdf.will_page_break(50):
             pdf.add_page()
         y = pdf.get_y() + 8

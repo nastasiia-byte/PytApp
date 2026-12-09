@@ -1,4 +1,3 @@
-"""CLI на typer. Запуск: python taskhub_typer.py print -o menu.pdf"""
 from argparse import ArgumentTypeError, Namespace
 from enum import Enum
 from typing import Optional

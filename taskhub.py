@@ -276,7 +276,6 @@ HELP_TEXT = """
 
 
 def interactive():
-    """Інтерактивний режим (REPL): запускається, якщо не передано аргументів."""
     parser = build_parser()
     print(HELP_TEXT)
     while True:
